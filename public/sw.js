@@ -1,16 +1,16 @@
 /* Service worker do Mapa GTA VI (PWA offline).
  *
  * Estratégia:
- * - Instalação: pré-cache do shell (index), dados, mapa-base e ícones.
+ * - Instalação: pré-cache do shell (index), dados e ícones.
  * - Navegação: rede primeiro, com fallback para o index em cache (offline).
  * - Tiles, imagens e assets com hash: cache primeiro (visitas ficam guardadas).
  * - Dados (markers/codes.json): cache primeiro + revalidação em segundo plano.
  * - Cache antigo é removido na ativação (VERSION muda a cada deploy).
  */
-const VERSION = 'gta6-v2';
+const VERSION = 'gta6-v3';
 const CACHE = `gta6-map-${VERSION}`;
 
-const PRECACHE = ['./', './leonida.webp', './data/markers.json', './data/codes.json', './icon-192.png', './icon-512.png'];
+const PRECACHE = ['./', './data/markers.json', './data/codes.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

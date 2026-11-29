@@ -10,13 +10,10 @@ import type { Marker, MasterId } from '../types';
 const BASE = import.meta.env.BASE_URL || './';
 // Tiles do map.gtadb.org (tileSet "day") espelhados localmente — nativos até z6.
 const TILE_URL = `${BASE}tiles/day/{z}/{z},{y},{x}.jpg`;
-const MAP_IMAGE = `${BASE}leonida.webp`;
 const TILE_SIZE = 256;
 const MIN_ZOOM = 0;
 const MAX_ZOOM = 8;
 const MAX_NATIVE_ZOOM = 6;
-
-type BaseMode = 'image' | 'tiles';
 
 // --- última vista (zoom/centro restaurados ao abrir) ---
 const LS_VIEW = 'gta6:view:v1';
@@ -122,8 +119,6 @@ export default function MapView({
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
-  const baseLayersRef = useRef<{ image: L.ImageOverlay; tiles: L.TileLayer } | null>(null);
-  const [base, setBase] = useState<BaseMode>('tiles');
   // --- coordenadas e medidor de distância ---
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<Array<{ x: number; y: number }>>([]);
@@ -190,19 +185,8 @@ export default function MapView({
       keepBuffer: 2,
     });
 
-    // Imagem única do mapa completo de Leonida (alternativa à camada de tiles)
-    const imageLayer = L.imageOverlay(MAP_IMAGE, LEONIDA_BOUNDS, {
-      opacity: 1,
-      interactive: false,
-      attribution:
-        'Mapa: <a href="https://gta6route.com">gta6route.com</a> · ' +
-        '<a href="https://map.gtadb.org">GTA VI Mapping Community</a> (CC BY 4.0)',
-    });
-
-    // Padrão: tiles do gtadb (nítidos até o zoom 6, depois escalados)
+    // Única camada base: tiles do gtadb (nítidos até o zoom 6, depois escalados)
     tileLayer.addTo(map);
-    baseLayersRef.current = { image: imageLayer, tiles: tileLayer };
-    setBase('tiles');
 
     // restaura a última vista do usuário; senão, enquadra Leonida inteira
     const savedView = loadSavedView();
@@ -282,27 +266,9 @@ export default function MapView({
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
-      baseLayersRef.current = null;
       markersRef.current.clear();
     };
   }, []);
-
-  // --- alterna entre a imagem única do mapa e os tiles de detalhe ---
-  useEffect(() => {
-    const map = mapRef.current;
-    const layers = baseLayersRef.current;
-    if (!map || !layers) return;
-    const show = base === 'image' ? layers.image : layers.tiles;
-    const hide = base === 'image' ? layers.tiles : layers.image;
-    if (map.hasLayer(hide)) map.removeLayer(hide);
-    if (!map.hasLayer(show)) show.addTo(map);
-    // a camada base entra por cima — reaplica os marcadores para ficarem acima
-    const markersLayer = layerRef.current;
-    if (markersLayer && map.hasLayer(markersLayer)) {
-      map.removeLayer(markersLayer);
-      markersLayer.addTo(map);
-    }
-  }, [base]);
 
   // --- modo "escolher posição" para adicionar um local ---
   useEffect(() => {
@@ -819,18 +785,6 @@ export default function MapView({
           onClick={toggleMeasure}
         >
           📐
-        </button>
-        <button
-          type="button"
-          className={base === 'tiles' ? 'is-active' : ''}
-          title={
-            base === 'tiles'
-              ? 'Tiles do gtadb ativos — toque para ver o mapa ilustrado'
-              : 'Mapa ilustrado ativo — toque para ver os tiles do gtadb'
-          }
-          onClick={() => setBase((b) => (b === 'tiles' ? 'image' : 'tiles'))}
-        >
-          {base === 'tiles' ? '🛰️' : '🗺️'}
         </button>
       </div>
       {selectMode && (
