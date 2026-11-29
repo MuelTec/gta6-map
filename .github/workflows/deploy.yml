@@ -26,6 +26,15 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      # Tiles do mapa: fora do git (66 MB / 21k arquivos). Baixados do
+      # map.gtadb.org a cada build, com cache entre execuções.
+      - name: Cache map tiles
+        uses: actions/cache@v4
+        with:
+          path: public/tiles
+          key: tiles-day-v1
+      - name: Download map tiles
+        run: npm run tiles
       - name: Generate data
         run: npm run data
       - name: Build
