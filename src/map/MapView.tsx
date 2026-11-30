@@ -166,7 +166,7 @@ export default function MapView({
       minZoom: MIN_ZOOM,
       maxZoom: MAX_ZOOM,
       zoomControl: false,
-      attributionControl: true,
+      attributionControl: false,
       maxBounds: VIEW_BOUNDS,
       maxBoundsViscosity: 0.6,
       wheelPxPerZoomLevel: 120,
@@ -178,10 +178,6 @@ export default function MapView({
       maxZoom: MAX_ZOOM,
       maxNativeZoom: MAX_NATIVE_ZOOM,
       bounds: LEONIDA_BOUNDS,
-      attribution:
-        'Tiles: <a href="https://map.gtadb.org">map.gtadb.org</a> · ' +
-        '<a href="https://github.com/rolux/gtadb.org">GTA VI Mapping Community</a> (CC BY 4.0) · ' +
-        'Locais: <a href="https://gta6route.com">gta6route.com</a> (CC BY 4.0)',
       keepBuffer: 2,
     });
 
@@ -864,9 +860,6 @@ export default function MapView({
           />
           <button type="submit">Ir</button>
         </form>
-      </div>
-      <div className="map-credit">
-        Projeto de fã · não afiliado à Rockstar / Take-Two
       </div>
     </div>
   );

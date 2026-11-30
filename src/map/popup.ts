@@ -24,7 +24,7 @@ export function buildPopupContent(
   isFav?: boolean,
   userNote?: string,
 ): string {
-  const meta = MASTER_META[m.master];
+  const meta = MASTER_META[m.master] ?? MASTER_META.outros;
   const sub = SUB_LABELS[m.cat] ?? gtaCat(m.cat)?.name ?? meta.label;
   const color = subColor(m.sub, m.master);
   const code = m.code ?? userCode ?? '';

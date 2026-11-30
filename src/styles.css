@@ -304,18 +304,6 @@ a { color: var(--accent-2); }
   background: rgba(255, 61, 129, 0.22);
 }
 
-.map-credit {
-  position: absolute;
-  bottom: 26px; right: 8px;
-  z-index: 500;
-  font-size: 10.5px;
-  color: #cbd6ee;
-  background: rgba(11, 16, 32, 0.75);
-  padding: 3px 8px;
-  border-radius: 6px;
-  backdrop-filter: blur(4px);
-}
-
 /* ---------- Estatísticas ---------- */
 .stat-summary {
   display: flex;
@@ -1067,7 +1055,6 @@ a { color: var(--accent-2); }
   .sidebar { width: 100%; min-width: 0; }
 
   .map-tools { top: 66px; }
-  .leaflet-control-attribution { font-size: 9px; }
   .codes-panel { max-height: 92vh; }
   .codes-body li { flex-direction: column; align-items: stretch; }
   .code-actions { justify-content: space-between; }

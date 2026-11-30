@@ -33,22 +33,13 @@ export const MASTER_META: Record<MasterId, MasterMeta> = {
     label: 'Armas',
     emoji: '🔫',
     color: '#dc2626',
-    subs: ['guns'],
+    subs: ['guns', 'arma'],
   },
-  lojas: {
-    label: 'Lojas e serviços',
-    emoji: '🏪',
-    color: '#4ade80',
-    subs: [
-      'store', 'shop', 'food', 'bar', 'club', 'fence', 'clothes', 'shoes',
-      'hair', 'tattoos', 'electronics', 'gas', 'modshop', 'spray', 'carwash',
-    ],
-  },
-  transporte: {
-    label: 'Transporte',
-    emoji: '🚌',
-    color: '#22d3ee',
-    subs: ['airport', 'train', 'metro', 'bus', 'marina'],
+  dinheiro: {
+    label: 'Dinheiro',
+    emoji: '💵',
+    color: '#22c55e',
+    subs: ['dinheiro'],
   },
   outros: {
     label: 'Outros locais',
@@ -63,36 +54,19 @@ export const MASTER_META: Record<MasterId, MasterMeta> = {
 };
 
 export const ALL_MASTERS: MasterId[] = [
-  'carros', 'colecionaveis', 'cofres', 'armas', 'lojas', 'transporte', 'outros',
+  'carros', 'colecionaveis', 'cofres', 'armas', 'dinheiro', 'outros',
 ];
 
-/** Rótulos PT-BR das subcategorias (origem: gta6route.com). */
+/** Rótulos PT-BR das subcategorias (origem: gta6route.com + categorias próprias). */
 export const SUB_LABELS: Record<string, string> = {
   car: 'Carros raros',
   egg: 'Easter eggs',
   cofre: 'Cofres e bancos',
   guns: 'Lojas de armas',
+  arma: 'Arma',
+  dinheiro: 'Dinheiro',
   safehouse: 'Esconderijos',
-  gas: 'Postos de gasolina',
-  modshop: 'Oficinas de tuning',
-  spray: "Pay 'n' Spray",
-  carwash: 'Lava-rápidos',
-  airport: 'Aeroportos e pistas',
   military: 'Militar e Forças Armadas',
-  train: 'Estações de trem',
-  metro: 'Estações de metrô',
-  bus: 'Pontos de ônibus',
-  marina: 'Marinas',
-  fence: 'Casas de penhores',
-  clothes: 'Roupas',
-  shoes: 'Calçados',
-  hair: 'Cabelo e barba',
-  tattoos: 'Tatuagens',
-  electronics: 'Eletrônicos',
-  store: 'Mercados e conveniência',
-  food: 'Restaurantes e lanches',
-  bar: 'Bares',
-  club: 'Casas noturnas',
   sport: 'Esportes',
   race: 'Pistas de corrida',
   fun: 'Diversão e eventos',
@@ -102,7 +76,6 @@ export const SUB_LABELS: Record<string, string> = {
   hotel: 'Hotéis',
   curio: 'Curiosidades',
   nature: 'Natureza',
-  shop: 'Outras lojas',
   gov: 'Prédios públicos',
   industry: 'Indústria e torres',
   infra: 'Pontes e estações',
@@ -120,9 +93,33 @@ export function normalize(s: string): string {
 
 // ── Ícones e cores do gta6route (por subcategoria) ────────────────────────────
 
+/** Categorias próprias (não existem no gta6route): dinheiro e arma solta. */
+const EXTRA_CATS: Record<string, GtaCat> = {
+  dinheiro: {
+    id: 'dinheiro',
+    name: 'Dinheiro',
+    one: 'Dinheiro',
+    color: '#22c55e',
+    // nota (lucide "banknote")
+    icon:
+      '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/>' +
+      '<path d="M6 12h.01"/><path d="M18 12h.01"/>',
+  },
+  arma: {
+    id: 'arma',
+    name: 'Arma',
+    one: 'Arma',
+    color: '#dc2626',
+    // pistola simples (corpo + punho + gatilho)
+    icon:
+      '<rect width="14" height="5" x="3" y="7" rx="1.5"/>' +
+      '<path d="M9 12l-1.5 5H12l1-5"/><path d="M13 12v2"/>',
+  },
+};
+
 /** Dados da categoria no estilo do gta6route (cor + ícone SVG), se existir. */
 export function gtaCat(sub: string): GtaCat | undefined {
-  return GTA_CATS[sub];
+  return GTA_CATS[sub] ?? EXTRA_CATS[sub];
 }
 
 /** Categoria principal a partir da subcategoria (para locais criados pelo usuário). */
@@ -135,13 +132,13 @@ export function masterForSub(sub: string): MasterId {
 
 /** Cor do marcador: cor da subcategoria no gta6route, senão a da categoria principal. */
 export function subColor(sub: string, master: MasterId): string {
-  return GTA_CATS[sub]?.color ?? MASTER_META[master]?.color ?? '#888';
+  return gtaCat(sub)?.color ?? MASTER_META[master]?.color ?? '#888';
 }
 
 /** Ícone de linha branco (24×24) da categoria — mesmo traço do gta6route.
  *  Sem ícone categórico, cai para o emoji da categoria principal. */
 export function subIconHtml(sub: string, master: MasterId, size = 17): string {
-  const cat = GTA_CATS[sub];
+  const cat = gtaCat(sub);
   if (cat?.icon) {
     return (
       `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" ` +

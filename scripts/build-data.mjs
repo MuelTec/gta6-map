@@ -18,16 +18,16 @@ const MASTER_BY_CAT = {
   // carros raros e easter eggs (guias com coordenada)
   car: 'carros',
   egg: 'colecionaveis',
-  // lojas e serviços
-  fence: 'lojas', clothes: 'lojas', shoes: 'lojas', hair: 'lojas',
-  tattoos: 'lojas', electronics: 'lojas', store: 'lojas', shop: 'lojas',
-  food: 'lojas', bar: 'lojas', club: 'lojas', gas: 'lojas',
-  modshop: 'lojas', spray: 'lojas', carwash: 'lojas',
-  // transporte
-  airport: 'transporte', train: 'transporte', metro: 'transporte',
-  bus: 'transporte', marina: 'transporte',
 };
 const DEFAULT_MASTER = 'outros';
+
+// Categorias apagadas do mapa (não usadas pelo usuário): lojas/serviços e
+// transporte. Os pontos delas saem do markers.json.
+const SKIP_CATS = new Set([
+  'fence', 'clothes', 'shoes', 'hair', 'tattoos', 'electronics', 'store',
+  'shop', 'food', 'bar', 'club', 'gas', 'modshop', 'spray', 'carwash',
+  'airport', 'train', 'metro', 'bus', 'marina',
+]);
 
 // Nomes exatos de bancos → categoria cofres (cofres dos 8 grandes bancos
 // liberados pela missão "That's Where the Money Is")
@@ -56,6 +56,8 @@ for (const pt of places.pts) {
   const [rawId, catIdx, x, y, name, district, real] = pt;
   const cat = places.cats[catIdx] ?? 'other';
   const isBank = BANK_NAMES.has(name);
+  // categorias removidas do mapa saem do dado (bancos continuam: viram cofres)
+  if (!isBank && SKIP_CATS.has(cat)) continue;
   add({
     id: `g${rawId}`,
     master: isBank ? 'cofres' : MASTER_BY_CAT[cat] ?? DEFAULT_MASTER,

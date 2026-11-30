@@ -7,7 +7,7 @@
  * - Dados (markers/codes.json): cache primeiro + revalidação em segundo plano.
  * - Cache antigo é removido na ativação (VERSION muda a cada deploy).
  */
-const VERSION = 'gta6-v3';
+const VERSION = 'gta6-v4';
 const CACHE = `gta6-map-${VERSION}`;
 
 const PRECACHE = ['./', './data/markers.json', './data/codes.json', './icon-192.png', './icon-512.png'];

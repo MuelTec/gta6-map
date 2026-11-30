@@ -35,7 +35,7 @@ type Props = {
   onClose?: () => void;
 };
 
-const MASTER_ORDER: MasterId[] = ['carros', 'cofres', 'armas', 'lojas', 'colecionaveis', 'transporte', 'outros'];
+const MASTER_ORDER: MasterId[] = ['carros', 'cofres', 'armas', 'dinheiro', 'colecionaveis', 'outros'];
 
 export default function Sidebar(p: Props) {
   const fileRef = useRef<HTMLInputElement>(null);

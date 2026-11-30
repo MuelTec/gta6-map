@@ -3,8 +3,7 @@ export type MasterId =
   | 'colecionaveis'
   | 'cofres'
   | 'armas'
-  | 'lojas'
-  | 'transporte'
+  | 'dinheiro'
   | 'outros';
 
 export interface Marker {

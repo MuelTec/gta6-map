@@ -32,7 +32,12 @@ function loadCustom(): Marker[] {
     if (!raw) return [];
     const arr = JSON.parse(raw) as Marker[];
     if (!Array.isArray(arr)) return [];
-    return arr.filter((m) => m && typeof m.id === 'string' && typeof m.x === 'number' && typeof m.y === 'number');
+    return arr
+      .filter((m) => m && typeof m.id === 'string' && typeof m.x === 'number' && typeof m.y === 'number')
+      .map((m) =>
+        // categorias removidas (lojas/transporte) voltam para "outros"
+        ALL_MASTERS.includes(m.master) ? m : { ...m, master: masterForSub(m.sub) },
+      );
   } catch {
     return [];
   }
