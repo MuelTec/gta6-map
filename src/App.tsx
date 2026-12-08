@@ -4,7 +4,7 @@ import Sidebar from './components/Sidebar';
 import CodesPanel from './components/CodesPanel';
 import AddMarkerForm from './components/AddMarkerForm';
 import StatsPanel from './components/StatsPanel';
-import { ALL_MASTERS, masterForSub } from './data/categories';
+import { ALL_MASTERS, masterForSub, migrateMaster } from './data/categories';
 import type { CodeEntry, Marker, MasterId, ProgressExport } from './types';
 
 const LS_FOUND = 'gta6:found:v1';
@@ -14,6 +14,15 @@ const LS_REMOVED = 'gta6:removed:v1';
 const LS_CODES = 'gta6:codes:v1';
 const LS_FAVS = 'gta6:favs:v1';
 const LS_NOTES = 'gta6:notes:v1';
+/** flag: progresso já migrado para os novos IDs (Open GTA 6 Map) */
+const LS_MIGRATED = 'gta6:migrated:v2';
+
+/** Reaponta as chaves de um mapa (notas/códigos) para os novos IDs. */
+function remapKeys(obj: Record<string, string>, mapId: (id: string) => string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(obj)) out[mapId(k)] = v;
+  return out;
+}
 
 function loadFound(): Set<string> {
   try {
@@ -35,7 +44,7 @@ function loadCustom(): Marker[] {
     return arr
       .filter((m) => m && typeof m.id === 'string' && typeof m.x === 'number' && typeof m.y === 'number')
       .map((m) =>
-        // categorias removidas (lojas/transporte) voltam para "outros"
+        // categorias antigas (lojas/transporte/carros…) migram para as novas
         ALL_MASTERS.includes(m.master) ? m : { ...m, master: masterForSub(m.sub) },
       );
   } catch {
@@ -93,7 +102,10 @@ function loadSettings(): { hideFound: boolean; masters: Set<MasterId> } {
     const raw = localStorage.getItem(LS_SETTINGS);
     if (!raw) return fallback;
     const s = JSON.parse(raw) as { hideFound?: boolean; masters?: MasterId[] };
-    const masters = Array.isArray(s.masters) ? s.masters : ALL_MASTERS;
+    if (!Array.isArray(s.masters)) return { ...fallback, hideFound: !!s.hideFound };
+    // categorias antigas (carros/cofres/…) migram para as novas; [] = usuário
+    // escolheu esconder tudo e continua escondido
+    const masters = s.masters.length === 0 ? [] : [...new Set(s.masters.map(migrateMaster))];
     return {
       hideFound: !!s.hideFound,
       masters: new Set(masters.filter((m) => ALL_MASTERS.includes(m))),
@@ -156,10 +168,29 @@ export default function App() {
         return r.json();
       }),
     ])
-      .then(([m, c]: [{ markers?: Marker[] }, { entries: CodeEntry[] }]) => {
+      .then(([m, c]: [{ markers?: Marker[]; mig?: Record<string, string> }, { entries: CodeEntry[] }]) => {
         if (!alive) return;
-        setBaseMarkers(Array.isArray(m?.markers) ? m.markers : []);
-        setCodes(Array.isArray(c?.entries) ? c.entries : []);
+        const markerList = Array.isArray(m?.markers) ? m.markers : [];
+        const entryList = Array.isArray(c?.entries) ? c.entries : [];
+        const mig = m?.mig ?? {};
+        const doMig = Object.keys(mig).length > 0 && !localStorage.getItem(LS_MIGRATED);
+        if (doMig) {
+          // uma única vez: leva marcados/favoritos/notas do formato antigo
+          // (IDs g1…) para os novos IDs (og6:…)
+          const mapId = (id: string) => mig[id] ?? id;
+          setFound((prev) => new Set([...prev].map(mapId)));
+          setFavorites((prev) => new Set([...prev].map(mapId)));
+          setNotes((prev) => remapKeys(prev, mapId));
+          setCustomCodes((prev) => remapKeys(prev, mapId));
+          setRemoved((prev) => prev.map(mapId));
+          localStorage.setItem(LS_MIGRATED, '1');
+        }
+        setBaseMarkers(markerList);
+        setCodes(
+          doMig
+            ? entryList.map((e) => (e.markerId ? { ...e, markerId: mig[e.markerId] ?? e.markerId } : e))
+            : entryList,
+        );
       })
       .catch((e: unknown) => {
         if (alive) setError(e instanceof Error ? e.message : String(e));

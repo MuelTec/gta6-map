@@ -1,5 +1,5 @@
 import type { Marker } from '../types';
-import { MASTER_META, SUB_LABELS, gtaCat, subColor, subIconHtml } from '../data/categories';
+import { subLabel, subColor, subIconHtml } from '../data/categories';
 
 export function escapeHtml(s: string): string {
   return s
@@ -24,8 +24,7 @@ export function buildPopupContent(
   isFav?: boolean,
   userNote?: string,
 ): string {
-  const meta = MASTER_META[m.master] ?? MASTER_META.outros;
-  const sub = SUB_LABELS[m.cat] ?? gtaCat(m.cat)?.name ?? meta.label;
+  const sub = subLabel(m.cat);
   const color = subColor(m.sub, m.master);
   const code = m.code ?? userCode ?? '';
   // opção de deixar a senha: ao encontrar (decisão do usuário) ou para editar/excluir a existente
@@ -42,6 +41,7 @@ export function buildPopupContent(
       <h3 class="pop__title">${escapeHtml(m.name)}</h3>
       ${m.district ? `<div class="pop__where">📍 ${escapeHtml(m.district)}</div>` : ''}
       ${m.real ? `<div class="pop__real">🏢 ${escapeHtml(m.real)}</div>` : ''}
+      ${m.desc ? `<p class="pop__desc">${escapeHtml(m.desc)}</p>` : ''}
       ${
         code
           ? `<div class="pop__code">

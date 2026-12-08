@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "data": "node scripts/build-data.mjs",
+    "data": "node scripts/fetch-vcml.mjs",
     "tiles": "node scripts/download-day-tiles.mjs",
     "sync:gta6route": "node scripts/fetch-gta6route.mjs && node scripts/build-data.mjs"
   },

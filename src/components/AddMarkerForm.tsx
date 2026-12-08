@@ -2,10 +2,10 @@ import { useState } from 'react';
 import {
   ALL_MASTERS,
   MASTER_META,
-  SUB_LABELS,
   masterForSub,
   subColor,
   subIconHtml,
+  subLabel,
 } from '../data/categories';
 
 type Props = {
@@ -23,7 +23,7 @@ export default function AddMarkerForm({ x, y, onSave, onClose, onRepick }: Props
   const [code, setCode] = useState('');
   const [note, setNote] = useState('');
 
-  const master = sub ? masterForSub(sub) : 'outros';
+  const master = sub ? masterForSub(sub) : 'exploracao';
   const color = sub ? subColor(sub, master) : '#94a3b8';
 
   const save = () => {
@@ -72,7 +72,7 @@ export default function AddMarkerForm({ x, y, onSave, onClose, onRepick }: Props
                 <optgroup key={id} label={MASTER_META[id].label}>
                   {MASTER_META[id].subs.map((s) => (
                     <option key={s} value={s}>
-                      {SUB_LABELS[s] ?? s}
+                      {subLabel(s)}
                     </option>
                   ))}
                 </optgroup>

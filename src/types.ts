@@ -1,15 +1,14 @@
 export type MasterId =
-  | 'carros'
   | 'colecionaveis'
-  | 'cofres'
-  | 'armas'
+  | 'atividades'
   | 'dinheiro'
-  | 'outros';
+  | 'estabelecimentos'
+  | 'exploracao';
 
 export interface Marker {
   id: string;
   master: MasterId;
-  /** subcategoria original (ex.: guns, modshop, safehouse…) */
+  /** subcategoria (ex.: card, safe, weapon…) */
   sub: string;
   cat: string;
   name: string;
@@ -20,6 +19,8 @@ export interface Marker {
   /** senha/código quando o local tem um */
   code?: string;
   note?: string;
+  /** descrição do local (quando a fonte traz uma) */
+  desc?: string;
   source?: string;
   /** local criado pelo próprio usuário */
   custom?: boolean;

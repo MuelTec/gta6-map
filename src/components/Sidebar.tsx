@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { MASTER_META, SUB_LABELS, subColor } from '../data/categories';
+import { MASTER_META, subColor, subLabel } from '../data/categories';
 import type { Marker, MasterId } from '../types';
 
 type Props = {
@@ -35,7 +35,7 @@ type Props = {
   onClose?: () => void;
 };
 
-const MASTER_ORDER: MasterId[] = ['carros', 'cofres', 'armas', 'dinheiro', 'colecionaveis', 'outros'];
+const MASTER_ORDER: MasterId[] = ['colecionaveis', 'atividades', 'dinheiro', 'estabelecimentos', 'exploracao'];
 
 export default function Sidebar(p: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -50,7 +50,7 @@ export default function Sidebar(p: Props) {
           const list = p.markers.filter((m) => m.sub === subId);
           return {
             id: subId,
-            label: SUB_LABELS[subId] ?? subId,
+            label: subLabel(subId),
             total: list.length,
             found: list.filter((m) => p.found.has(m.id)).length,
           };
@@ -260,7 +260,8 @@ export default function Sidebar(p: Props) {
           <p className="legal">
             Projeto de fã, sem fins lucrativos. Não afiliado à Rockstar Games ou Take-Two.
             <br />
-            Dados de locais: <a href="https://gta6route.com">gta6route.com</a> (CC BY 4.0) ·
+            Dados: <a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map</a> e GTADB —
+            CC BY 4.0 (via <a href="https://vicecitymedialab.com/mapa">VCML Maps</a>) ·
             Tiles: <a href="https://map.gtadb.org">map.gtadb.org</a> — GTA VI Mapping
             Community (CC BY 4.0)
           </p>

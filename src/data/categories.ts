@@ -1,5 +1,6 @@
 import type { MasterId } from '../types';
 import { GTA_CATS, type GtaCat } from './gtacats';
+import { VCML_CATS } from './vcmlcats';
 
 export interface MasterMeta {
   label: string;
@@ -8,63 +9,95 @@ export interface MasterMeta {
   subs: string[];
 }
 
+/** Subcategorias de uma categoria principal (ordem: próprias primeiro). */
+function subsOf(master: MasterId): string[] {
+  const subs = Object.entries(VCML_CATS)
+    .filter(([, c]) => c.master === master)
+    .map(([id]) => id);
+  // marcadores criados à mão pelo usuário
+  if (master === 'dinheiro') subs.unshift('dinheiro', 'arma');
+  return subs;
+}
+
 /** Categorias principais (o que o usuário liga/desliga no painel).
- * Cores alinhadas à paleta do gta6route quando existe 1:1 (car, egg, guns). */
+ *  Grupos do VCML Maps / Open GTA 6 Map. */
 export const MASTER_META: Record<MasterId, MasterMeta> = {
-  carros: {
-    label: 'Carros raros',
-    emoji: '🚗',
-    color: '#e08a00',
-    subs: ['car'],
-  },
   colecionaveis: {
-    label: 'Easter eggs',
-    emoji: '💎',
-    color: '#ff2d8a',
-    subs: ['egg'],
+    label: 'Colecionáveis',
+    emoji: '🃏',
+    color: '#ffd166',
+    subs: subsOf('colecionaveis'),
   },
-  cofres: {
-    label: 'Cofres e bancos',
-    emoji: '🔐',
-    color: '#fbbf24',
-    subs: ['cofre'],
-  },
-  armas: {
-    label: 'Armas',
-    emoji: '🔫',
-    color: '#dc2626',
-    subs: ['guns', 'arma'],
+  atividades: {
+    label: 'Atividades',
+    emoji: '🏁',
+    color: '#06d6a0',
+    subs: subsOf('atividades'),
   },
   dinheiro: {
-    label: 'Dinheiro',
+    label: 'Dinheiro e equipamentos',
     emoji: '💵',
-    color: '#22c55e',
-    subs: ['dinheiro'],
+    color: '#e9c46a',
+    subs: subsOf('dinheiro'),
   },
-  outros: {
-    label: 'Outros locais',
+  estabelecimentos: {
+    label: 'Estabelecimentos e locais',
+    emoji: '🏪',
+    color: '#8ecae6',
+    subs: subsOf('estabelecimentos'),
+  },
+  exploracao: {
+    label: 'Exploração',
     emoji: '📍',
-    color: '#94a3b8',
-    subs: [
-      'safehouse', 'military', 'police', 'hospital', 'sport', 'race', 'fun',
-      'landmark', 'hotel', 'curio', 'nature', 'gov', 'industry', 'infra',
-      'home', 'other',
-    ],
+    color: '#9a8c98',
+    subs: subsOf('exploracao'),
   },
 };
 
 export const ALL_MASTERS: MasterId[] = [
-  'carros', 'colecionaveis', 'cofres', 'armas', 'dinheiro', 'outros',
+  'colecionaveis', 'atividades', 'dinheiro', 'estabelecimentos', 'exploracao',
 ];
 
-/** Rótulos PT-BR das subcategorias (origem: gta6route.com + categorias próprias). */
+/** Categorias antigas (gta6route) que sobraram em marcadores criados
+ *  pelo usuário antes da migração para os dados do Open GTA 6 Map. */
+const LEGACY_MASTER: Record<string, MasterId> = {
+  car: 'colecionaveis', egg: 'colecionaveis',
+  cofre: 'dinheiro', guns: 'dinheiro',
+  // lojas/serviços e transporte (removidos do mapa em 2026-11)
+  fence: 'estabelecimentos', clothes: 'estabelecimentos', shoes: 'estabelecimentos',
+  hair: 'estabelecimentos', tattoos: 'estabelecimentos', electronics: 'estabelecimentos',
+  store: 'estabelecimentos', shop: 'estabelecimentos', food: 'estabelecimentos',
+  bar: 'estabelecimentos', club: 'estabelecimentos', gas: 'estabelecimentos',
+  modshop: 'estabelecimentos', spray: 'estabelecimentos', carwash: 'estabelecimentos',
+  airport: 'estabelecimentos', train: 'estabelecimentos', metro: 'estabelecimentos',
+  bus: 'estabelecimentos', marina: 'estabelecimentos',
+  // categoria principal antiga que virou subcategoria
+  arma: 'dinheiro', dinero: 'dinheiro',
+  military: 'estabelecimentos', police: 'estabelecimentos', hospital: 'estabelecimentos',
+  landmark: 'estabelecimentos', gov: 'estabelecimentos', industry: 'estabelecimentos',
+  infra: 'estabelecimentos', home: 'estabelecimentos',
+  sport: 'atividades', fun: 'atividades',
+};
+
+/** Mapeia uma categoria principal antiga (localStorage) para a nova. */
+export function migrateMaster(m: string): MasterId {
+  if (ALL_MASTERS.includes(m as MasterId)) return m as MasterId;
+  const legacy: Record<string, MasterId> = {
+    carros: 'colecionaveis', cofres: 'dinheiro', armas: 'dinheiro',
+    dinheiro: 'dinheiro', lojas: 'estabelecimentos', transporte: 'estabelecimentos',
+    outros: 'exploracao',
+  };
+  return legacy[m] ?? 'exploracao';
+}
+
+/** Rótulos PT-BR das subcategorias próprias e legadas (o resto vem do VCML). */
 export const SUB_LABELS: Record<string, string> = {
+  arma: 'Arma',
+  dinheiro: 'Dinheiro',
   car: 'Carros raros',
   egg: 'Easter eggs',
   cofre: 'Cofres e bancos',
   guns: 'Lojas de armas',
-  arma: 'Arma',
-  dinheiro: 'Dinheiro',
   safehouse: 'Esconderijos',
   military: 'Militar e Forças Armadas',
   sport: 'Esportes',
@@ -83,6 +116,11 @@ export const SUB_LABELS: Record<string, string> = {
   other: 'Outros locais',
 };
 
+/** Rótulo da subcategoria (própria → VCML → gta6route → o próprio id). */
+export function subLabel(sub: string): string {
+  return SUB_LABELS[sub] ?? VCML_CATS[sub]?.name ?? GTA_CATS[sub]?.name ?? sub;
+}
+
 /** Busca sem acento/caixa-alta. */
 export function normalize(s: string): string {
   return s
@@ -91,9 +129,9 @@ export function normalize(s: string): string {
     .toLowerCase();
 }
 
-// ── Ícones e cores do gta6route (por subcategoria) ────────────────────────────
+// ── Ícones e cores por subcategoria ──────────────────────────────────────────
 
-/** Categorias próprias (não existem no gta6route): dinheiro e arma solta. */
+/** Categorias próprias (marcadores criados à mão): dinheiro e arma solta. */
 const EXTRA_CATS: Record<string, GtaCat> = {
   dinheiro: {
     id: 'dinheiro',
@@ -117,34 +155,46 @@ const EXTRA_CATS: Record<string, GtaCat> = {
   },
 };
 
-/** Dados da categoria no estilo do gta6route (cor + ícone SVG), se existir. */
+/** Dados da categoria (cor + ícone), se existir. */
 export function gtaCat(sub: string): GtaCat | undefined {
-  return GTA_CATS[sub] ?? EXTRA_CATS[sub];
+  return EXTRA_CATS[sub] ?? GTA_CATS[sub];
 }
 
 /** Categoria principal a partir da subcategoria (para locais criados pelo usuário). */
 export function masterForSub(sub: string): MasterId {
-  for (const [id, meta] of Object.entries(MASTER_META)) {
-    if (meta.subs.includes(sub)) return id as MasterId;
-  }
-  return 'outros';
+  if (EXTRA_CATS[sub]) return 'dinheiro';
+  const v = VCML_CATS[sub];
+  if (v) return v.master;
+  return LEGACY_MASTER[sub] ?? 'exploracao';
 }
 
-/** Cor do marcador: cor da subcategoria no gta6route, senão a da categoria principal. */
+/** Cor do marcador: cor da subcategoria, senão a da categoria principal. */
 export function subColor(sub: string, master: MasterId): string {
-  return gtaCat(sub)?.color ?? MASTER_META[master]?.color ?? '#888';
+  return (
+    EXTRA_CATS[sub]?.color ??
+    VCML_CATS[sub]?.color ??
+    GTA_CATS[sub]?.color ??
+    MASTER_META[master]?.color ??
+    '#888'
+  );
 }
 
-/** Ícone de linha branco (24×24) da categoria — mesmo traço do gta6route.
+function svgIcon(inner: string, size: number): string {
+  return (
+    `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" ` +
+    `stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" ` +
+    `aria-hidden="true" focusable="false">${inner}</svg>`
+  );
+}
+
+/** Ícone do marcador: SVG de linha (próprio/gta6route) ou emoji (VCML).
  *  Sem ícone categórico, cai para o emoji da categoria principal. */
 export function subIconHtml(sub: string, master: MasterId, size = 17): string {
-  const cat = gtaCat(sub);
-  if (cat?.icon) {
-    return (
-      `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" ` +
-      `stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" ` +
-      `aria-hidden="true" focusable="false">${cat.icon}</svg>`
-    );
-  }
+  const extra = EXTRA_CATS[sub];
+  if (extra?.icon) return svgIcon(extra.icon, size);
+  const v = VCML_CATS[sub];
+  if (v) return `<span>${v.icon}</span>`;
+  const g = GTA_CATS[sub];
+  if (g?.icon) return svgIcon(g.icon, size);
   return `<span>${MASTER_META[master]?.emoji ?? '📍'}</span>`;
 }
