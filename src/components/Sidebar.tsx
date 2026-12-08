@@ -8,16 +8,11 @@ type Props = {
   counts: Record<string, { total: number; found: number }>;
   query: string;
   setQuery: (v: string) => void;
-  activeMasters: Set<MasterId>;
-  toggleMaster: (id: MasterId) => void;
-  setAllMasters: (on: boolean) => void;
+  setAllSubs: (on: boolean) => void;
   activeSubs: Set<string> | null;
   toggleSub: (id: string) => void;
-  clearSubs: () => void;
   hiddenFound: boolean;
   setHiddenFound: (v: boolean) => void;
-  showSubs: boolean;
-  setShowSubs: (v: boolean) => void;
   collapsed: boolean;
   setCollapsed: (v: boolean) => void;
   totalFound: number;
@@ -120,10 +115,10 @@ export default function Sidebar(p: Props) {
       </div>
 
       <div className="quick-row">
-        <button type="button" className="ghost" onClick={() => p.setAllMasters(true)}>
+        <button type="button" className="ghost" onClick={() => p.setAllSubs(true)}>
           Marcar tudo
         </button>
-        <button type="button" className="ghost" onClick={() => p.setAllMasters(false)}>
+        <button type="button" className="ghost" onClick={() => p.setAllSubs(false)}>
           Nada
         </button>
         <label className="switch" title="Esconder do mapa os locais que você já marcou">
@@ -134,19 +129,6 @@ export default function Sidebar(p: Props) {
           />
           <span>Esconder achados</span>
         </label>
-        <label className="switch" title="Mostrar as subcategorias de cada categoria">
-          <input
-            type="checkbox"
-            checked={p.showSubs}
-            onChange={(e) => p.setShowSubs(e.target.checked)}
-          />
-          <span>Detalhar subcategorias</span>
-        </label>
-        {p.showSubs && (
-          <button type="button" className="ghost" onClick={p.clearSubs}>
-            Limpar filtros
-          </button>
-        )}
       </div>
 
       <div className="action-row">
@@ -166,44 +148,39 @@ export default function Sidebar(p: Props) {
       <nav className="cats">
         {groups.map(({ id, meta, subs }) => {
           const c = p.counts[id] ?? { total: 0, found: 0 };
-          const on = p.activeMasters.has(id);
+          if (subs.length === 0) return null;
           return (
-            <section key={id} className={`cat cat--${id} ${on ? 'is-on' : ''}`}>
-              <button
-                type="button"
-                className="cat-head"
-                onClick={() => p.toggleMaster(id)}
-                aria-pressed={on}
-              >
+            <section key={id} className={`cat cat--${id} is-on`}>
+              {/* título do grupo (visual) */}
+              <div className="cat-head cat-title">
                 <span className="cat-dot" style={{ background: meta.color }} />
                 <span className="cat-emoji">{meta.emoji}</span>
                 <span className="cat-name">{meta.label}</span>
                 <span className="cat-count">
                   {c.found}/{c.total}
                 </span>
-              </button>
+              </div>
 
-              {on && p.showSubs && subs.length > 0 && (
-                <div className="subs">
-                  {subs.map((s) => {
-                    const subOn = !p.activeSubs || p.activeSubs.has(s.id);
-                    return (
-                      <label key={s.id} className={`sub ${subOn ? 'is-on' : ''}`}>
-                        <input
-                          type="checkbox"
-                          checked={subOn}
-                          onChange={() => p.toggleSub(s.id)}
-                        />
-                        <span className="sub-dot" style={{ background: subColor(s.id, id) }} />
-                        <span>{s.label}</span>
-                        <em>
-                          {s.found}/{s.total}
-                        </em>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
+              {/* cada item ligável por conta própria */}
+              <div className="subs">
+                {subs.map((s) => {
+                  const subOn = !p.activeSubs || p.activeSubs.has(s.id);
+                  return (
+                    <label key={s.id} className={`sub ${subOn ? 'is-on' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={subOn}
+                        onChange={() => p.toggleSub(s.id)}
+                      />
+                      <span className="sub-dot" style={{ background: subColor(s.id, id) }} />
+                      <span>{s.label}</span>
+                      <em>
+                        {s.found}/{s.total}
+                      </em>
+                    </label>
+                  );
+                })}
+              </div>
             </section>
           );
         })}

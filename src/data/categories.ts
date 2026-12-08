@@ -58,6 +58,9 @@ export const ALL_MASTERS: MasterId[] = [
   'colecionaveis', 'atividades', 'dinheiro', 'estabelecimentos', 'exploracao',
 ];
 
+/** Todas as subcategorias (as 52 do mapa + as criadas à mão). */
+export const ALL_SUBS: string[] = Object.values(MASTER_META).flatMap((m) => m.subs);
+
 /** Categorias antigas (gta6route) que sobraram em marcadores criados
  *  pelo usuário antes da migração para os dados do Open GTA 6 Map. */
 const LEGACY_MASTER: Record<string, MasterId> = {

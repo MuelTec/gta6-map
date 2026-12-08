@@ -5,7 +5,7 @@ import { GAME_CRS, toLatLng, VIEW_BOUNDS, LEONIDA_BOUNDS } from './GameCRS';
 import { buildPopupContent } from './popup';
 import { nearestNeighborOrder, pathDistance, fmtMeters, type Pt } from './route';
 import { subColor, subIconHtml } from '../data/categories';
-import type { Marker, MasterId } from '../types';
+import type { Marker } from '../types';
 
 const BASE = import.meta.env.BASE_URL || './';
 // Tiles do map.gtadb.org (tileSet "day") espelhados localmente — nativos até z6.
@@ -36,7 +36,6 @@ function loadSavedView(): SavedView | null {
 type Props = {
   markers: Marker[];
   query: string;
-  activeMasters: Set<MasterId>;
   activeSubs: Set<string> | null;
   hiddenFound: boolean;
   found: Set<string>;
@@ -70,13 +69,11 @@ type Props = {
 function markerVisible(
   m: Marker,
   query: string,
-  activeMasters: Set<MasterId>,
   activeSubs: Set<string> | null,
   hiddenFound: boolean,
   found: Set<string>,
 ): boolean {
   if (hiddenFound && found.has(m.id)) return false;
-  if (!activeMasters.has(m.master)) return false;
   if (activeSubs && !activeSubs.has(m.sub)) return false;
   if (query) {
     const hay = `${m.name} ${m.district} ${m.sub} ${m.master} ${m.code ?? ''}`.toLowerCase();
@@ -88,7 +85,6 @@ function markerVisible(
 export default function MapView({
   markers,
   query,
-  activeMasters,
   activeSubs,
   hiddenFound,
   found,
@@ -348,7 +344,7 @@ export default function MapView({
     for (const m of markers) {
       const lm = markersRef.current.get(m.id);
       if (!lm) continue;
-      const visible = markerVisible(m, query, activeMasters, activeSubs, hiddenFound, found);
+      const visible = markerVisible(m, query, activeSubs, hiddenFound, found);
       const el = lm.getElement();
       if (el) {
         el.style.display = visible ? '' : 'none';
@@ -375,7 +371,7 @@ export default function MapView({
           )) as unknown as string);
       }
     }
-  }, [markers, query, activeMasters, activeSubs, hiddenFound, found, selectedId, selectedIds, favorites]);
+  }, [markers, query, activeSubs, hiddenFound, found, selectedId, selectedIds, favorites]);
 
   // --- virtualização: esconde marcadores fora do viewport ---
   // Fora da tela não há o que pintar; sem isso, a animação de zoom precisa
@@ -612,7 +608,7 @@ export default function MapView({
       const maxY = Math.max(a.y, b.y);
       const ids: string[] = [];
       for (const m of markers) {
-        if (!markerVisible(m, query, activeMasters, activeSubs, hiddenFound, found)) continue;
+        if (!markerVisible(m, query, activeSubs, hiddenFound, found)) continue;
         const lm = markersRef.current.get(m.id);
         if (!lm) continue;
         const p = map.latLngToContainerPoint(lm.getLatLng());
@@ -652,7 +648,7 @@ export default function MapView({
       if (rect) map.removeLayer(rect);
       map.dragging.enable();
     };
-  }, [rectArm, markers, query, activeMasters, activeSubs, hiddenFound, found, onSelectMany]);
+  }, [rectArm, markers, query, activeSubs, hiddenFound, found, onSelectMany]);
 
   // distância total (unidade de jogo ≈ metro — ver GameCRS.ts)
   const measureTotal = useMemo(() => {
@@ -688,7 +684,7 @@ export default function MapView({
   // --- próximo alvo / sorteio: locais não achados que passam nos filtros ---
   const targetPool = (onlyNew: boolean): Marker[] => {
     const pool = markers.filter((m) =>
-      markerVisible(m, query, activeMasters, activeSubs, hiddenFound, found) &&
+      markerVisible(m, query, activeSubs, hiddenFound, found) &&
       (!onlyNew || !found.has(m.id)),
     );
     if (pool.length || !onlyNew) return pool;
@@ -728,7 +724,7 @@ export default function MapView({
   const selectVisibleNow = () => {
     const ids: string[] = [];
     for (const m of markers) {
-      if (markerVisible(m, query, activeMasters, activeSubs, hiddenFound, found)) ids.push(m.id);
+      if (markerVisible(m, query, activeSubs, hiddenFound, found)) ids.push(m.id);
     }
     onSelectMany(ids);
   };

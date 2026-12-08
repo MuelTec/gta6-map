@@ -4,7 +4,7 @@ import Sidebar from './components/Sidebar';
 import CodesPanel from './components/CodesPanel';
 import AddMarkerForm from './components/AddMarkerForm';
 import StatsPanel from './components/StatsPanel';
-import { ALL_MASTERS, masterForSub, migrateMaster } from './data/categories';
+import { ALL_MASTERS, ALL_SUBS, MASTER_META, masterForSub, migrateMaster } from './data/categories';
 import type { CodeEntry, Marker, MasterId, ProgressExport } from './types';
 
 const LS_FOUND = 'gta6:found:v1';
@@ -96,22 +96,34 @@ function loadNotes(): Record<string, string> {
   return loadNoteMap(LS_NOTES);
 }
 
-function loadSettings(): { hideFound: boolean; masters: Set<MasterId> } {
-  const fallback = { hideFound: false, masters: new Set(ALL_MASTERS) };
+function loadSettings(): { hideFound: boolean; subs: Set<string> | null } {
   try {
     const raw = localStorage.getItem(LS_SETTINGS);
-    if (!raw) return fallback;
-    const s = JSON.parse(raw) as { hideFound?: boolean; masters?: MasterId[] };
-    if (!Array.isArray(s.masters)) return { ...fallback, hideFound: !!s.hideFound };
-    // categorias antigas (carros/cofres/…) migram para as novas; [] = usuário
-    // escolheu esconder tudo e continua escondido
-    const masters = s.masters.length === 0 ? [] : [...new Set(s.masters.map(migrateMaster))];
-    return {
-      hideFound: !!s.hideFound,
-      masters: new Set(masters.filter((m) => ALL_MASTERS.includes(m))),
+    if (!raw) return { hideFound: false, subs: null };
+    const s = JSON.parse(raw) as {
+      hideFound?: boolean;
+      masters?: MasterId[];
+      subs?: string[] | null;
     };
+    let subs: Set<string> | null;
+    if ('subs' in s) {
+      // formato novo: lista de subcategorias (null = tudo ligado)
+      subs = Array.isArray(s.subs) ? new Set(s.subs) : null;
+    } else if (Array.isArray(s.masters)) {
+      // formato antigo (categorias principais) → vira subcategorias
+      const ms = [...new Set(s.masters.map(migrateMaster))];
+      subs =
+        ms.length === 0
+          ? new Set()
+          : ms.length >= ALL_MASTERS.length
+            ? null
+            : new Set(ms.flatMap((m) => MASTER_META[m].subs));
+    } else {
+      subs = null;
+    }
+    return { hideFound: !!s.hideFound, subs };
   } catch {
-    return fallback;
+    return { hideFound: false, subs: null };
   }
 }
 
@@ -139,10 +151,8 @@ export default function App() {
   const [picking, setPicking] = useState(false);
   const [pendingPos, setPendingPos] = useState<{ x: number; y: number } | null>(null);
   const [hideFound, setHideFound] = useState(initial.settings.hideFound);
-  const [showSubs, setShowSubs] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [activeMasters, setActiveMasters] = useState<Set<MasterId>>(initial.settings.masters);
-  const [activeSubs, setActiveSubs] = useState<Set<string> | null>(null);
+  const [activeSubs, setActiveSubs] = useState<Set<string> | null>(initial.settings.subs);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectMode, setSelectMode] = useState(false);
@@ -228,9 +238,9 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(
       LS_SETTINGS,
-      JSON.stringify({ hideFound, masters: [...activeMasters] }),
+      JSON.stringify({ hideFound, subs: activeSubs ? [...activeSubs] : null }),
     );
-  }, [hideFound, activeMasters]);
+  }, [hideFound, activeSubs]);
 
   // --- locais visíveis: oficiais (menos os removidos) + criados pelo usuário ---
   const removedSet = useMemo(() => new Set(removed), [removed]);
@@ -468,25 +478,15 @@ export default function App() {
     [selectedIds, markers],
   );
 
-  const toggleMaster = useCallback((id: MasterId) => {
-    setActiveMasters((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    setActiveSubs(null);
-  }, []);
-
-  const setAllMasters = useCallback((on: boolean) => {
-    setActiveMasters(on ? new Set(ALL_MASTERS) : new Set());
-    setActiveSubs(null);
+  const setAllSubs = useCallback((on: boolean) => {
+    // null = tudo ligado; conjunto vazio = nada visível
+    setActiveSubs(on ? null : new Set());
   }, []);
 
   const toggleSub = useCallback((id: string) => {
     setActiveSubs((prev) => {
-      // first interaction: start from "all on" for the visible masters
-      const base = prev ?? new Set<string>();
+      // primeira interação: parte de tudo ligado e alterna só o clicado
+      const base = prev ?? new Set(ALL_SUBS);
       const next = new Set(base);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -511,7 +511,6 @@ export default function App() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return markers.filter((m) => {
-      if (!activeMasters.has(m.master)) return false;
       if (activeSubs && !activeSubs.has(m.sub)) return false;
       if (q) {
         const hay = `${m.name} ${m.district} ${m.sub} ${m.master} ${m.code ?? ''}`.toLowerCase();
@@ -519,7 +518,7 @@ export default function App() {
       }
       return true;
     });
-  }, [markers, query, activeMasters, activeSubs]);
+  }, [markers, query, activeSubs]);
 
   // o denominador não desconta os achados, mesmo com "esconder achados" ligado
   const totalVisible = filtered.length;
@@ -634,16 +633,11 @@ export default function App() {
           counts={counts}
           query={query}
           setQuery={setQuery}
-          activeMasters={activeMasters}
-          toggleMaster={toggleMaster}
-          setAllMasters={setAllMasters}
+          setAllSubs={setAllSubs}
           activeSubs={activeSubs}
           toggleSub={toggleSub}
-          clearSubs={() => setActiveSubs(null)}
           hiddenFound={hideFound}
           setHiddenFound={setHideFound}
-          showSubs={showSubs}
-          setShowSubs={setShowSubs}
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
           totalFound={totalFound}
@@ -686,7 +680,6 @@ export default function App() {
       <MapView
         markers={markers}
         query={query.trim().toLowerCase()}
-        activeMasters={activeMasters}
         activeSubs={activeSubs}
         hiddenFound={hideFound}
         found={found}

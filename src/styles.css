@@ -189,6 +189,9 @@ a { color: var(--accent-2); }
 }
 .cat.is-on .cat-head { opacity: 1; }
 .cat-head:hover { background: rgba(255, 255, 255, 0.05); }
+/* título de grupo (div, não botão): sempre visível, sem hover */
+.cat-title { cursor: default; opacity: 1; }
+.cat-title:hover { background: none; }
 
 .cat-dot {
   width: 9px; height: 9px;
